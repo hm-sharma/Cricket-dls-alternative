@@ -1,201 +1,135 @@
 # Cricket DLS Alternative - ML-Based Target Calculator
 
-A machine learning-based alternative to the Duckworth-Lewis-Stern (DLS) method for calculating revised targets in rain-interrupted cricket matches.
+A machine learning-based alternative to the Duckworth-Lewis-Stern (DLS) method for calculating revised targets and par scores in rain-interrupted cricket matches.
 
 ## 🎯 Project Overview
 
-This project uses XGBoost machine learning models trained on historical T20 International match data to calculate fair revised targets when matches are interrupted by rain. Unlike the traditional DLS method, this approach:
+This project uses XGBoost machine learning models trained on historical T20 International match data to calculate fair revised targets and par scores when matches are interrupted by rain. 
 
-- ✅ Learns from actual match outcomes
-- ✅ Uses transparent, data-driven predictions
-- ✅ Considers match context (wickets, run rate, overs remaining)
-- ✅ Ensures both teams have equal win probability
+Unlike the traditional static DLS tables, this approach:
+- ✅ Learns from actual match outcomes using historical T20I data.
+- ✅ Uses transparent, data-driven predictions.
+- ✅ Considers match context (wickets lost, balls bowled, and run rate).
+- ✅ Adapts to modern high-scoring trends.
+- ✅ Includes an interactive dark-mode Web Dashboard.
 
-## 🏗️ Architecture
+---
 
-### Two-Model Approach
+## 🏗️ Architecture & Methodology
 
-1. **1st Innings Model**: Predicts final score from current match state
-2. **2nd Innings Model**: Predicts win probability during chase
+### ML-Derived Resource Percentage Method
+Rather than using a simple win predictor which is highly unstable at the start of a shortened chase (and ignores how many overs are actually available), this project models the core concept of **DLS Resources** using a machine learning regression model:
 
-This separation allows for more accurate predictions by treating batting first and chasing as distinct tasks.
+1. **1st Innings Model**: Predicts the expected final score of the batting team from any match state.
+2. **Resource Percentage Calculation**: We query the model at over boundaries and linearly interpolate the expected remaining runs. The resource percentage remaining at $(W \text{ wickets}, B \text{ balls remain})$ is defined as:
+   $$\text{Resource}(W, B) = \frac{\text{predict\_score}(Runs_{\text{ref}}, W, B) - Runs_{\text{ref}}}{\text{venue\_avg}}$$
+3. **Monotonicity Enforcement**: Post-processing guarantees that resource percentages decrease monotonically as wickets are lost and balls remaining decreases.
+4. **Target & Par Score Adjustments**: We apply standard DLS resource ratio formulas to calculate revised targets (for shortened matches) and par scores (for abandonments).
 
-## 📊 Model Performance
-
-### 1st Innings (Score Prediction)
-- **Test MAE**: ~19 runs
-- **R² Score**: 0.627
-- Predicts final score within ±19 runs on average
-
-### 2nd Innings (Win Prediction)
-- **Test Accuracy**: 80.4%
-- **Training Accuracy**: 85.0%
-- **Overfitting Gap**: 4.6% ✓ Good generalization
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-
 - Python 3.8+
-- pip
+- Dependencies: `pandas`, `numpy`, `scikit-learn`, `xgboost`, `requests` (installed via `requirements.txt`)
 
 ### Installation
 
 1. Clone the repository:
-```bash
-git clone https://github.com/YOUR_USERNAME/cricket-dls-alternative.git
-cd cricket-dls-alternative
-```
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/cricket-dls-alternative.git
+   cd cricket-dls-alternative
+   ```
 
-2. Create virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
+2. Create a virtual environment and activate it:
+   ```bash
+   python -m venv venv
+   # On Windows:
+   venv\Scripts\activate
+   # On macOS/Linux:
+   source venv/bin/activate
+   ```
 
 3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-### Usage
+---
 
-#### Step 1: Download Data
-```bash
-python data_downloader.py
-```
-Downloads T20I match data from Cricsheet.
+## 💻 Usage & Execution
 
-#### Step 2: Process Data
-```bash
-python data_loader.py
-```
-Parses JSON files into ball-by-ball CSV format.
-
-#### Step 3: Feature Engineering
-```bash
-python feature_engineering.py
-```
-Creates ML features from ball-by-ball data.
-
-#### Step 4: Train Models
+### Step 1: Retrain the Models (Optional)
+If you need to train the models locally on your current python environment:
 ```bash
 python improved_model_trainer.py
 ```
-Trains both the 1st and 2nd innings models.
+This trains the 1st and 2nd innings models and saves them to the `models/` directory.
 
-#### Step 5: Calculate Revised Targets
+### Step 2: Launch the Web Dashboard
+Start the local Python HTTP server:
 ```bash
-python improved_dls_replacement.py
+python app.py
 ```
-Run the DLS replacement calculator with example scenarios or interactive mode.
+Then open your browser and navigate to:
+👉 **`http://localhost:8000`**
 
-## 💡 Example
+The dashboard allows you to:
+- Select between **Revised Target** and **Par Score** modes.
+- Enter custom match parameters (runs, wickets, overs faced).
+- Dynamic Charting: Displays the ML resource percentage decay curves.
+- Comparison: Compare the ML-derived target against proportional targets and traditional DLS estimations.
 
-**Scenario**: Team 1 scores 180/5 in 20 overs. Rain reduces match to 15 overs for Team 2.
+### Step 3: Run Command Line Examples
+To run command line demonstrations and interactive inputs:
+```bash
+python dls_replacement.py
+```
 
-**Traditional DLS**: ~165-170 runs
+### Step 4: Run Unit Tests
+To run the automated verification suite for resource monotonicity:
+```bash
+python scratch/test_dls_logic.py
+```
 
-**Our ML Model**: ~155-160 runs with Team 2 having ~50% win probability
+---
 
 ## 📁 Project Structure
 
 ```
 cricket-dls-alternative/
 │
-├── data_downloader.py              # Download cricket data
-├── data_loader.py                  # Parse JSON to CSV
-├── feature_engineering.py          # Create ML features
-├── improved_model_trainer.py       # Train both models
-├── improved_dls_replacement.py     # Calculate revised targets
+├── app.py                      # Unbuffered HTTP server & API backend (Port 8000)
+├── dls_replacement.py          # Core DLS alternative resource mathematics
+├── improved_model_trainer.py   # Script to train XGBoost regression & classifier models
+├── requirements.txt            # Python dependencies
+├── README.md                   # This documentation
 │
-├── models/                         # Trained models (included)
-│   ├── t20s_1st_innings.pkl
-│   ├── t20s_2nd_innings.pkl
-│   ├── t20s_1st_features.json
-│   └── t20s_2nd_features.json
+├── web/                        # Web Dashboard Frontend
+│   ├── index.html              # Dark glassmorphism structure
+│   ├── style.css               # Styling and premium micro-animations
+│   └── app.js                  # AJAX controller & Chart.js graph visualization
 │
-├── requirements.txt                # Python dependencies
-└── README.md                       # This file
+├── scratch/
+│   └── test_dls_logic.py       # Unit tests verifying monotonicity and targets
+│
+└── models/                     # Pickled XGBoost models & feature lists
+    ├── t20s_1st_innings.pkl
+    └── t20s_1st_features.json
 ```
-
-## 🔬 Methodology
-
-### Feature Engineering
-
-Key features used in the models:
-
-**Match State:**
-- Runs scored, wickets lost, balls bowled
-- Balls/overs remaining
-- Current run rate
-
-**Context:**
-- Powerplay indicator (first 6 overs)
-- Death overs indicator (last 5 overs)
-- Wickets in hand
-
-**Chase-Specific (2nd innings only):**
-- Target score
-- Runs required
-- Required run rate
-- Run rate difference
-
-### Model Training
-
-**Regularization** to prevent overfitting:
-- Max depth: 4
-- L1/L2 regularization: 0.1/1.0
-- Early stopping: 20 rounds
-- Subsample: 0.7
-
-**Data Split**: 80% training, 20% test (match-level split to prevent data leakage)
-
-## 📈 Results & Insights
-
-### Most Important Features (2nd Innings Model)
-1. **Runs required** - Most critical factor
-2. **Required run rate** - Determines pressure
-3. **Wickets in hand** - Batting depth matters
-4. **Balls remaining** - Time available
-5. **Run rate difference** - How far behind/ahead
-
-### Fairness Validation
-
-The system ensures fairness by:
-- Finding targets where Team 2 has ~50% win probability
-- Binary search algorithm to find optimal target
-- Validation against historical match outcomes
-
-## 🤝 Contributing
-
-Contributions are welcome! Areas for improvement:
-
-- [ ] Add team strength ratings (Elo system)
-- [ ] Include pitch/venue characteristics
-- [ ] Support ODI format
-- [ ] Add player-level features
-- [ ] Create web interface
-- [ ] Compare with actual DLS outcomes on historical matches
-
-## 📚 Data Source
-
-Data sourced from [Cricsheet](https://cricsheet.org/) - open cricket data in JSON format.
-
-## ⚖️ License
-
-This project is for educational purposes. Cricket data is sourced from Cricsheet under their terms of use.
-
-## 🙏 Acknowledgments
-
-- Cricsheet for providing free ball-by-ball data
-- XGBoost library for the machine learning framework
-- The cricket analytics community
-
-## 📧 Contact
-
-Created by hm-sharma - feel free to reach out!
 
 ---
 
-**Note**: This is a research/educational project. For official cricket matches, the ICC-sanctioned DLS method should be used.
+## 📊 Sample Results
+
+### Case 1: T20 Match Reduced to 15 Overs (Target Calculation)
+- **Scenario**: Team 1 scores 180/5 in 20.0 overs. Rain reduces Team 2's chase to 15.0 overs before they start batting.
+- **ML-Based DLS Target**: **127 runs** (Ours)
+- **Proportional Target**: 136 runs
+- **Traditional DLS Target**: ~153 runs
+
+### Case 2: Chase Interrupted & Abandoned (Par Score Calculation)
+- **Scenario**: Team 1 scored 175/7 in 20.0 overs. Team 2 is currently at 100/3 in 11.0 overs when play is abandoned.
+- **ML-Based Par Score**: **102 runs**
+- **Verdict**: Team 1 wins by 2 runs.

@@ -42,10 +42,12 @@ class ImprovedDLSReplacement:
 
     def load_models(self):
         """Load trained models and feature lists"""
-        models_dir = Path("models")
+        models_dir = Path(__file__).parent / "models"
 
+        # Load 1st innings model
         path_1st = models_dir / f"{self.match_type}_1st_innings.pkl"
         path_2nd = models_dir / f"{self.match_type}_2nd_innings.pkl"
+
 
         if not path_1st.exists() or not path_2nd.exists():
             raise FileNotFoundError(

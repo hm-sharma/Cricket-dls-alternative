@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML-DLS | Cricket DLS Alternative Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- ChartJS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header animate-fade-in">
+            <div class="brand">
+                <span class="logo-icon">🏏</span>
+                <div class="brand-text">
+                    <h1>ML-DLS Alternative</h1>
+                    <p>Machine Learning-Based Duckworth-Lewis-Stern Target Calculator</p>
+                </div>
+            </div>
+            <div class="badge">
+                <span class="status-dot"></span> T20 Model Active
+            </div>
+        </header>
+
+        <!-- Main Grid Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Side: Inputs & Calculations -->
+            <section class="card control-panel animate-slide-up">
+                <div class="card-header">
+                    <h2>Match State Inputs</h2>
+                    <p>Provide 1st and 2nd innings data below</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs-container">
+                    <button class="tab-btn active" id="tab-target" onclick="switchTab('target')">
+                        🎯 Calculate Revised Target
+                    </button>
+                    <button class="tab-btn" id="tab-par" onclick="switchTab('par')">
+                        📈 Calculate Par Score
+                    </button>
+                </div>
+
+                <form id="calculator-form" onsubmit="handleCalculate(event)">
+                    <!-- Venue Average -->
+                    <div class="input-group">
+                        <label for="venue_avg">Venue Average 1st Innings Score</label>
+                        <input type="number" id="venue_avg" value="160" min="80" max="250" required>
+                        <small>Default average is 160 runs for T20s</small>
+                    </div>
+
+                    <!-- Innings 1 Card -->
+                    <div class="sub-card">
+                        <h3>Team 1 (Batting First)</h3>
+                        <div class="inputs-row">
+                            <div class="input-group">
+                                <label for="team1_runs">Runs Scored</label>
+                                <input type="number" id="team1_runs" value="180" min="0" max="300" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="team1_wickets">Wickets Lost</label>
+                                <input type="number" id="team1_wickets" value="5" min="0" max="10" required>
+                            </div>
+                        </div>
+                        <div class="inputs-row">
+                            <div class="input-group">
+                                <label for="team1_overs_faced">Overs Faced</label>
+                                <input type="number" id="team1_overs_faced" value="20.0" step="0.1" min="0" max="20" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="team1_overs_scheduled">Overs Scheduled</label>
+                                <input type="number" id="team1_overs_scheduled" value="20.0" step="0.1" min="5" max="20" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Innings 2 Card -->
+                    <div class="sub-card">
+                        <h3>Team 2 (Chasing)</h3>
+                        <div class="inputs-row" id="target-only-row">
+                            <div class="input-group full-width">
+                                <label for="team2_overs_scheduled">Overs Available</label>
+                                <input type="number" id="team2_overs_scheduled" value="15.0" step="0.1" min="5" max="20" required>
+                                <small>Reduced overs available for Team 2's innings</small>
+                            </div>
+                        </div>
+                        <div class="inputs-row hidden" id="par-only-row-1">
+                            <div class="input-group">
+                                <label for="team2_overs_scheduled_par">Originally Scheduled Overs</label>
+                                <input type="number" id="team2_overs_scheduled_par" value="20.0" step="0.1" min="5" max="20">
+                            </div>
+                            <div class="input-group">
+                                <label for="team2_overs_faced">Overs Faced</label>
+                                <input type="number" id="team2_overs_faced" value="11.0" step="0.1" min="0" max="20">
+                            </div>
+                        </div>
+                        <div class="inputs-row hidden" id="par-only-row-2">
+                            <div class="input-group">
+                                <label for="team2_wickets">Wickets Lost</label>
+                                <input type="number" id="team2_wickets" value="3" min="0" max="10">
+                            </div>
+                            <div class="input-group">
+                                <label for="team2_runs_scored">Runs Scored So Far</label>
+                                <input type="number" id="team2_runs_scored" value="100" min="0" max="300">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Run ML DLS Engine</button>
+                </form>
+            </section>
+
+            <!-- Right Side: Charts & Results -->
+            <section class="results-panel animate-slide-up-delay">
+                <!-- Result Display Card -->
+                <div class="card result-card">
+                    <div class="card-header">
+                        <h2>Calculation Result</h2>
+                        <span id="result-badge" class="result-badge-style">READY</span>
+                    </div>
+                    <div class="result-content" id="result-placeholder">
+                        <div class="placeholder-text">
+                            <span>🔍</span>
+                            <p>Enter match details and click "Run ML DLS Engine" to see the output.</p>
+                        </div>
+                    </div>
+                    <div class="result-content hidden" id="result-details">
+                        <!-- Primary Target Display -->
+                        <div class="target-display">
+                            <div class="target-val-container">
+                                <span class="label" id="primary-result-label">REVISED TARGET</span>
+                                <span class="value" id="primary-result-val">127</span>
+                                <span class="runs-unit">runs</span>
+                            </div>
+                            <div class="target-subtext" id="target-subtext-val">Team 2 needs to score 127 runs in 15.0 overs.</div>
+                        </div>
+
+                        <!-- Stats Grid -->
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <span class="stat-label">Team 1 Resource</span>
+                                <span class="stat-val" id="t1-resource-val">100%</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-label" id="t2-resource-label">Team 2 Resource</span>
+                                <span class="stat-val" id="t2-resource-val">70.3%</span>
+                            </div>
+                        </div>
+
+                        <!-- DLS vs Proportional Comparison -->
+                        <div class="comparison-box" id="comparison-target-box">
+                            <h3>Method Comparison</h3>
+                            <div class="comp-row">
+                                <div class="comp-label">ML-Based DLS Target (Ours)</div>
+                                <div class="comp-val highlight" id="comp-ml-target">127 runs</div>
+                            </div>
+                            <div class="comp-row">
+                                <div class="comp-label">Simple Proportional Target</div>
+                                <div class="comp-val" id="comp-prop-target">136 runs</div>
+                            </div>
+                            <div class="comp-row">
+                                <div class="comp-label">Traditional DLS Target</div>
+                                <div class="comp-val" id="comp-trad-target">~153 runs</div>
+                            </div>
+                        </div>
+
+                        <!-- Par Score Comparison -->
+                        <div class="comparison-box hidden" id="comparison-par-box">
+                            <h3>Verdict Analysis</h3>
+                            <div class="comp-row">
+                                <div class="comp-label">Team 2 Current Score</div>
+                                <div class="comp-val" id="comp-team2-score">100 runs</div>
+                            </div>
+                            <div class="comp-row">
+                                <div class="comp-label">DLS Alternative Par Score</div>
+                                <div class="comp-val highlight" id="comp-par-score">102 runs</div>
+                            </div>
+                            <div class="comp-row">
+                                <div class="comp-label">Verdict</div>
+                                <div class="comp-val highlight-green" id="comp-verdict">Team 1 wins by 2 runs</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resource Curve Chart Card -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h2>ML Resource Percentage Curves</h2>
+                        <p>ML-predicted remaining resource decay as overs progress</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="resourceChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
